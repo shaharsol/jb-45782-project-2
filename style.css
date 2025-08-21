@@ -1,0 +1,19 @@
+.home:hover{
+    
+    background-color: #0080ff;
+    text-align: center;
+}
+.home:current{
+    background-color: #d4ff00;
+    text-align: center;
+}
+.navbar-nav {
+  gap: 1rem; 
+}
+.navbar-nav>button{
+    border: none;
+}
+.navbar-nav>button:hover{
+    border: none;
+    background-color: wheat
+}
