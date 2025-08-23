@@ -143,8 +143,6 @@
         },
     };
 
-    const loadPage = (page) => pages[page]?.();
-
     const nav = document.getElementById("nav");
     if (nav) {
         // ✅ תיקון טייפו: Nav -> nav
