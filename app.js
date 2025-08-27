@@ -13,7 +13,7 @@
       const freshUntil = new Date(createdAt).getTime() + CACHE_AGE_IN_SECONDS * 1000;
       if (freshUntil > Date.now()) {
         console.log("cache hit");
-        return data; 
+        return data;
       }
     }
     const json = await fetch(url, { headers: { Authorization: `Bearer ${apiKey}` } })
@@ -144,6 +144,88 @@
     }
   };
 
+
+  let reportChart = null;
+  const MAX_POINTS = 30;
+
+  const CHART_COLORS = [
+    "#007bff",
+    "#dc3545",
+    "#28a745",
+    "#fd7e14",
+    "#6f42c1"
+  ];
+
+  const createReportChart = (ctx, rows) => {
+    const labels = [];
+    const datasets = [];
+
+    for (let i = 0; i < rows.length && i < 5; i++) {
+      const c = rows[i];
+      datasets.push({
+        label: c.symbol,
+        data: [],
+        borderColor: CHART_COLORS[i],
+        backgroundColor: CHART_COLORS[i] + "33",
+        tension: 0.2,
+        pointRadius: 0,
+        borderWidth: 2
+      });
+    }
+
+    return new Chart(ctx, {
+      type: "line",
+      data: { labels, datasets },
+      options: {
+        animation: false,
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: "nearest", intersect: false },
+        scales: {
+          x: { title: { display: true, text: "Time" } },
+          y: {
+            title: { display: true, text: "USD" },
+            ticks: { callback: (v) => "$" + v }
+          }
+        },
+        plugins: { legend: { position: "bottom" } }
+      }
+    });
+  };
+
+  const pushPricePoint = (chart, rows) => {
+    const now = new Date();
+    const timeLabel =
+      now.getHours().toString().padStart(2, "0") + ":" +
+      now.getMinutes().toString().padStart(2, "0") + ":" +
+      now.getSeconds().toString().padStart(2, "0");
+
+    chart.data.labels.push(timeLabel);
+    if (chart.data.labels.length > MAX_POINTS) {
+      chart.data.labels.shift();
+    }
+
+    for (let i = 0; i < chart.data.datasets.length; i++) {
+      const c = rows[i];
+      const price = c ? (+c.priceUsd) : null;
+
+      if (price != null) {
+        chart.data.datasets[i].data.push(+price.toFixed(6));
+        if (chart.data.datasets[i].data.length > MAX_POINTS) {
+          chart.data.datasets[i].data.shift();
+        }
+        chart.data.datasets[i].label = c.symbol;
+      } else {
+        chart.data.datasets[i].data.push(null);
+        if (chart.data.datasets[i].data.length > MAX_POINTS) {
+          chart.data.datasets[i].data.shift();
+        }
+      }
+    }
+
+    chart.update();
+  };
+
   let reportTimer = null;
 
   const stopReports = () => {
@@ -158,28 +240,37 @@
     if (!root) return;
 
     root.innerHTML = `
-      <h2 class="mb-3">Reports</h2>
-      <div id="report-wrap" class="table-responsive">
-        <table class="table table-striped align-middle">
-          <thead><tr><th>Symbol</th><th>Name</th><th>USD Price</th><th>Action</th></tr></thead>
-          <tbody id="report-tbody"></tbody>
-        </table>
+    <h2 class="mb-3">Reports</h2>
+    <div class="row g-3">
+      <div class="col-12 col-lg-5">
+        <div id="report-wrap" class="table-responsive">
+          <table class="table table-striped align-middle">
+            <thead><tr><th>Symbol</th><th>Name</th><th>USD Price</th><th>Action</th></tr></thead>
+            <tbody id="report-tbody"></tbody>
+          </table>
+        </div>
+        <div class="text-muted">Auto-refresh every 2s.</div>
       </div>
-      <div class="text-muted">Auto-refresh every 2s.</div>
-    `;
+      <div class="col-12 col-lg-7" style="height:360px;">
+        <canvas id="report-chart"></canvas>
+      </div>
+    </div>
+  `;
 
     const renderOnce = async () => {
       const tbody = document.getElementById("report-tbody");
-      if (!tbody) return;
+      const canvas = document.getElementById("report-chart");
+      if (!tbody || !canvas) return;
 
       const chosen = getReport();
       if (chosen.length === 0) {
         tbody.innerHTML = `<tr><td colspan="4"><div class="alert alert-info mb-0">No coins selected. Go to Home and add up to 5.</div></td></tr>`;
+        if (reportChart) { reportChart.destroy(); reportChart = null; }
         return;
       }
 
       const rows = [];
-      for (let i = 0; i < chosen.length; i++) {
+      for (let i = 0; i < chosen.length && i < 5; i++) {
         const id = chosen[i];
         const url = `https://rest.coincap.io/v3/assets/${id}`;
         const resource = await getData(url, API_KEY);
@@ -192,11 +283,11 @@
         const c = rows[i];
         const tr = document.createElement("tr");
         tr.innerHTML = `
-          <td>${c.symbol}</td>
-          <td>${c.name}</td>
-          <td>$${(+c.priceUsd).toFixed(4)}</td>
-          <td><button class="btn btn-sm btn-outline-danger" id="btn-rem-${c.id}">Remove</button></td>
-        `;
+        <td>${c.symbol}</td>
+        <td>${c.name}</td>
+        <td>$${(+c.priceUsd).toFixed(4)}</td>
+        <td><button class="btn btn-sm btn-outline-danger" id="btn-rem-${c.id}">Remove</button></td>
+      `;
         tbody.appendChild(tr);
 
         const remBtn = document.getElementById(`btn-rem-${c.id}`);
@@ -207,6 +298,12 @@
           };
         }
       }
+
+      if (!reportChart) {
+        const ctx = canvas.getContext("2d");
+        reportChart = createReportChart(ctx, rows);
+      }
+      pushPricePoint(reportChart, rows);
     };
 
     stopReports();
@@ -256,11 +353,12 @@
     about: () => {
       stopReports();
       document.getElementById("main-content").innerHTML = `
-        <h2>About Me</h2>
-        <p>This is a project by Yossi GOld</p>
-        <img src="your-photo.jpg" alt="Me" class="img-thumbnail" width="200"/>
-      `;
+    <h2>About Me</h2>
+    <p>My name is Yossi Gold.<br/>
+    Yes... Gold – but unfortunately not because I have a lot of it 🪙😅</p>
+  `;
     }
+
   };
 
   const loadPage = (page) => pages[page]?.();
