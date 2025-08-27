@@ -1,157 +1,283 @@
 "use strict";
 
 (async () => {
-    const API_KEY = 'f02b9c1a61d905d779461c3e1359fdc0ec4db7b857580b75bbe9668be93b77ae';
-    const CACHE_AGE_IN_SECONDS = 30;
+  const API_KEY = "f02b9c1a61d905d779461c3e1359fdc0ec4db7b857580b75bbe9668be93b77ae";
+  const CACHE_AGE_IN_SECONDS = 30;
 
-    const getData = async (url, apiKey) => {
-        let data = localStorage.getItem(url);
-        if (data) {
-            data = JSON.parse(data);
-            const { createdAt } = data;
-            if ((new Date(createdAt).getTime() + CACHE_AGE_IN_SECONDS * 1000) > new Date().getTime()) {
-                console.log('cache hit');
-                return data;
-            }
-        }
-        data = await fetch(url, { headers: { Authorization: `Bearer ${apiKey}` } }).then(response => response.json());
-        localStorage.setItem(url, JSON.stringify({ data: JSON.stringify(data), createdAt: new Date() }));
-        console.log('cache miss');
-        console.log(data);
-        return data;
-    };
 
-    const loadCoins = async (symbolFilter = "") => {
-        const url = 'https://rest.coincap.io/v3/assets?limit=100';
-        const response = await getData(url, API_KEY);
-        const all = JSON.parse(response.data).data;
+  const getData = async (url, apiKey) => {
+    let data = localStorage.getItem(url);
+    if (data) {
+      data = JSON.parse(data);
+      const { createdAt } = data;
+      const freshUntil = new Date(createdAt).getTime() + CACHE_AGE_IN_SECONDS * 1000;
+      if (freshUntil > Date.now()) {
+        console.log("cache hit");
+        return data; 
+      }
+    }
+    const json = await fetch(url, { headers: { Authorization: `Bearer ${apiKey}` } })
+      .then(res => res.json());
+    const wrapped = { data: JSON.stringify(json), createdAt: new Date() };
+    localStorage.setItem(url, JSON.stringify(wrapped));
+    console.log("cache miss");
+    return wrapped;
+  };
 
-        const filtered = symbolFilter
-            ? all.filter(c => (c.symbol || "").toUpperCase() === symbolFilter.toUpperCase())
-            : all;
+  const REPORT_KEY = "reportCoins";
 
-        const coins = filtered.slice(0, 20);
+  const getReport = () => {
+    try { return JSON.parse(localStorage.getItem(REPORT_KEY)) || []; }
+    catch { return []; }
+  };
 
-        const container = document.getElementById('coins-container');
-        container.innerHTML = "";
+  const setReport = (arr) => localStorage.setItem(REPORT_KEY, JSON.stringify(arr));
 
-        if (coins.length === 0) {
-            container.innerHTML = `<div class="alert alert-warning">No results for symbol "${symbolFilter}".</div>`;
-            return;
-        }
+  const isInReport = (coinId) => getReport().indexOf(coinId) !== -1;
 
-        coins.forEach(({ id, name, symbol }) => {
-            const card = document.createElement("div");
-            card.className = "col-md-4";
-            card.innerHTML = `
-          <div class="card h-100 shadow">
-            <div class="card-body">
-              <h5 class="card-title">${symbol}</h5>
-              <p class="card-text">${name}</p>
-              <button class="btn btn-sm btn-info more-info-btn" data-id="${id}">More Info</button>
-              <div class="more-info mt-2" id="info-${id}"></div>
-            </div>
-          </div>
-        `;
-            container.appendChild(card);
-        });
+  const toggleReport = (coinId) => {
+    const current = getReport();
+    const index = current.indexOf(coinId);
 
-        const buttonsNow = document.getElementsByClassName('more-info-btn');
-        for (let i = 0; i < buttonsNow.length; i++) {
-            buttonsNow[i].onclick = function () {
-                toggleMoreInfo(this.getAttribute('data-id'));
-            };
-        }
-    };
-
-    const buttonsNow = document.getElementsByClassName('more-info-btn');
-    for (let i = 0; i < buttonsNow.length; i++) {
-        buttonsNow[i].onclick = function () {
-            toggleMoreInfo(this.getAttribute('data-id'));
-        };
+    if (index !== -1) {
+      current.splice(index, 1);
+      setReport(current);
+      const button = document.getElementById(`btn-tgl-${coinId}`);
+      if (button) button.innerHTML = "Add to Report";
+      return;
     }
 
-    const buttons = document.getElementsByClassName('more-info-btn');
-    for (let i = 0; i < buttons.length; i++) {
-        buttons[i].addEventListener('click', function () {
-            toggleMoreInfo(this.getAttribute('data-id'));
-        });
+    if (current.length >= 5) {
+      alert("You already selected 5 coins. Remove one first.");
+      return;
     }
 
-    const toggleMoreInfo = async (coinId) => {
-        const container = document.getElementById(`info-${coinId}`);
-        if (container.innerHTML) {
-            container.innerHTML = "";
-            return;
-        }
+    current.push(coinId);
+    setReport(current);
+    const button = document.getElementById(`btn-tgl-${coinId}`);
+    if (button) button.innerHTML = "Remove from Report";
+  };
 
-        const url = `https://rest.coincap.io/v3/assets/${coinId}`;
-        const response = await getData(url, API_KEY);
-        const coin = JSON.parse(response.data).data;
+  const toggleMoreInfo = async (coinId) => {
+    const infoBox = document.getElementById(`info-${coinId}`);
+    if (!infoBox) return;
 
-        container.innerHTML = `
-        <img src="https://assets.coincap.io/assets/icons/${coin.symbol.toLowerCase()}@2x.png" width="50" />
-        <ul class="list-unstyled">
-            <li>USD: $${(+coin.priceUsd).toFixed(2)}</li>
-            <li>Change 24h: ${(+coin.changePercent24Hr).toFixed(2)}%</li>
-        </ul>
-    `;
-    };
+    if (infoBox.innerHTML) {
+      infoBox.innerHTML = "";
+      return;
+    }
 
-    const pages = {
-        home: () => {
-            document.getElementById("main-content").innerHTML = `
-      <div class="mb-3">
-        <div class="input-group">
-          <input id="search-symbol" type="text" class="form-control" placeholder="Search by symbol (e.g. BTC)" />
-          <button id="btn-search" class="btn btn-primary">Search</button>
-          <button id="btn-clear" class="btn btn-outline-secondary">Clear</button>
-        </div>
+    infoBox.innerHTML = `
+      <div class="d-flex align-items-center">
+        <div class="spinner-border spinner-border-sm text-info me-2" role="status"></div>
+        <span>Loading...</span>
       </div>
-      <div id="coins-container" class="row gy-4"></div>
     `;
 
-            const btnSearch = document.getElementById("btn-search");
-            if (btnSearch) {
-                btnSearch.onclick = function () {
-                    const inp = document.getElementById("search-symbol");
-                    const term = inp ? inp.value.trim() : "";
-                    loadCoins(term);
-                };
-            }
+    const url = `https://rest.coincap.io/v3/assets/${coinId}`;
+    const response = await getData(url, API_KEY);
+    const coin = JSON.parse(response.data).data;
 
-            const btnClear = document.getElementById("btn-clear");
-            if (btnClear) {
-                btnClear.onclick = function () {
-                    const inp = document.getElementById("search-symbol");
-                    if (inp) inp.value = "";
-                    loadCoins("");
-                };
-            }
+    infoBox.innerHTML = `
+      <div class="d-flex align-items-center gap-3">
+        <img src="https://assets.coincap.io/assets/icons/${(coin.symbol || '').toLowerCase()}@2x.png" width="50"
+             alt="${coin.symbol}" onerror="this.style.display='none'"/>
+        <ul class="list-unstyled mb-0">
+          <li><strong>USD:</strong> $${(+coin.priceUsd).toFixed(2)}</li>
+          <li><strong>Change 24h:</strong> ${(+coin.changePercent24Hr).toFixed(2)}%</li>
+        </ul>
+      </div>
+    `;
+  };
 
-            loadCoins();
-        },
-        reports: () => {
-            document.getElementById("main-content").innerHTML = `<h2>Reports (in progress)</h2>`;
-        },
-        about: () => {
-            document.getElementById("main-content").innerHTML = `
+  const loadCoins = async (symbolFilter = "") => {
+    const url = "https://rest.coincap.io/v3/assets?limit=100";
+    const response = await getData(url, API_KEY);
+    const all = JSON.parse(response.data).data;
+
+    const filtered = symbolFilter
+      ? all.filter(c => (c.symbol || "").toUpperCase() === symbolFilter.toUpperCase())
+      : all;
+
+    const coins = filtered.slice(0, 20);
+
+    const container = document.getElementById("coins-container");
+    container.innerHTML = "";
+
+    if (coins.length === 0) {
+      container.innerHTML = `<div class="alert alert-warning">No results for symbol "${symbolFilter}".</div>`;
+      return;
+    }
+
+    coins.forEach(({ id, name, symbol }) => {
+      const card = document.createElement("div");
+      card.className = "col-md-4";
+      const inReportText = isInReport(id) ? "Remove from Report" : "Add to Report";
+
+      card.innerHTML = `
+        <div class="card h-100 shadow">
+          <div class="card-body">
+            <h5 class="card-title">${symbol}</h5>
+            <p class="card-text">${name}</p>
+            <div class="d-flex gap-2">
+              <button class="btn btn-sm btn-info more-info-btn" data-id="${id}">More Info</button>
+              <button class="btn btn-sm btn-outline-secondary" id="btn-tgl-${id}">${inReportText}</button>
+            </div>
+            <div class="more-info mt-2" id="info-${id}"></div>
+          </div>
+        </div>
+      `;
+      container.appendChild(card);
+
+      const toggleButton = document.getElementById(`btn-tgl-${id}`);
+      if (toggleButton) {
+        toggleButton.onclick = function () { toggleReport(id); };
+      }
+    });
+
+    const buttonsNow = document.getElementsByClassName("more-info-btn");
+    for (let i = 0; i < buttonsNow.length; i++) {
+      buttonsNow[i].onclick = function () {
+        const coinId = this.getAttribute("data-id");
+        toggleMoreInfo(coinId);
+      };
+    }
+  };
+
+  let reportTimer = null;
+
+  const stopReports = () => {
+    if (reportTimer) {
+      clearInterval(reportTimer);
+      reportTimer = null;
+    }
+  };
+
+  const startReports = () => {
+    const root = document.getElementById("main-content");
+    if (!root) return;
+
+    root.innerHTML = `
+      <h2 class="mb-3">Reports</h2>
+      <div id="report-wrap" class="table-responsive">
+        <table class="table table-striped align-middle">
+          <thead><tr><th>Symbol</th><th>Name</th><th>USD Price</th><th>Action</th></tr></thead>
+          <tbody id="report-tbody"></tbody>
+        </table>
+      </div>
+      <div class="text-muted">Auto-refresh every 2s.</div>
+    `;
+
+    const renderOnce = async () => {
+      const tbody = document.getElementById("report-tbody");
+      if (!tbody) return;
+
+      const chosen = getReport();
+      if (chosen.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4"><div class="alert alert-info mb-0">No coins selected. Go to Home and add up to 5.</div></td></tr>`;
+        return;
+      }
+
+      const rows = [];
+      for (let i = 0; i < chosen.length; i++) {
+        const id = chosen[i];
+        const url = `https://rest.coincap.io/v3/assets/${id}`;
+        const resource = await getData(url, API_KEY);
+        const coin = JSON.parse(resource.data).data;
+        rows.push(coin);
+      }
+
+      tbody.innerHTML = "";
+      for (let i = 0; i < rows.length; i++) {
+        const c = rows[i];
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${c.symbol}</td>
+          <td>${c.name}</td>
+          <td>$${(+c.priceUsd).toFixed(4)}</td>
+          <td><button class="btn btn-sm btn-outline-danger" id="btn-rem-${c.id}">Remove</button></td>
+        `;
+        tbody.appendChild(tr);
+
+        const remBtn = document.getElementById(`btn-rem-${c.id}`);
+        if (remBtn) {
+          remBtn.onclick = function () {
+            toggleReport(c.id);
+            renderOnce();
+          };
+        }
+      }
+    };
+
+    stopReports();
+    renderOnce();
+    reportTimer = setInterval(renderOnce, 2000);
+  };
+
+  const pages = {
+    home: () => {
+      stopReports();
+      document.getElementById("main-content").innerHTML = `
+        <div class="mb-3">
+          <div class="input-group">
+            <input id="search-symbol" type="text" class="form-control" placeholder="Search by symbol (e.g. BTC)" />
+            <button id="btn-search" class="btn btn-primary">Search</button>
+            <button id="btn-clear" class="btn btn-outline-secondary">Clear</button>
+          </div>
+        </div>
+        <div id="coins-container" class="row gy-4"></div>
+      `;
+
+      const btnSearch = document.getElementById("btn-search");
+      if (btnSearch) {
+        btnSearch.onclick = function () {
+          const inp = document.getElementById("search-symbol");
+          const term = inp ? inp.value.trim() : "";
+          loadCoins(term);
+        };
+      }
+
+      const btnClear = document.getElementById("btn-clear");
+      if (btnClear) {
+        btnClear.onclick = function () {
+          const inp = document.getElementById("search-symbol");
+          if (inp) inp.value = "";
+          loadCoins("");
+        };
+      }
+
+      loadCoins();
+    },
+
+    reports: () => {
+      startReports();
+    },
+
+    about: () => {
+      stopReports();
+      document.getElementById("main-content").innerHTML = `
         <h2>About Me</h2>
         <p>This is a project by Yossi GOld</p>
         <img src="your-photo.jpg" alt="Me" class="img-thumbnail" width="200"/>
       `;
-        },
-    };
-
-    const nav = document.getElementById("nav");
-    if (nav) {
-        // ✅ תיקון טייפו: Nav -> nav
-        nav.addEventListener("click", (e) => {
-            if (e.target && e.target.dataset && e.target.dataset.page) {
-                loadPage(e.target.dataset.page);
-            }
-        });
     }
+  };
 
-    loadPage("home");
+  const loadPage = (page) => pages[page]?.();
+
+  const nav = document.getElementById("nav");
+  if (nav) {
+    nav.addEventListener("click", (e) => {
+      if (e.target && e.target.dataset && e.target.dataset.page) {
+        loadPage(e.target.dataset.page);
+        const links = nav.getElementsByClassName("nav-link");
+        for (let i = 0; i < links.length; i++) {
+          links[i].classList.remove("active");
+        }
+        if (e.target.classList) e.target.classList.add("active");
+      }
+    });
+  }
+
+  loadPage("home");
 })();
