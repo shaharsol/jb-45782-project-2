@@ -1,23 +1,28 @@
 "use strict";
 
 (async () => {
-  const API_KEY = "f02b9c1a61d905d779461c3e1359fdc0ec4db7b857580b75bbe9668be93b77ae";
+  const API_KEY = "eabf56d5d6b917ffb811d00c7b1817636da48253930f792b59be87b6ed2b1786";
   const CACHE_AGE_IN_SECONDS = 30;
 
+  // ===== General data fetcher with caching =====
   const getData = async (url, apiKey) => {
     let data = localStorage.getItem(url);
     if (data) {
       data = JSON.parse(data);
       const { createdAt } = data;
       const freshUntil = new Date(createdAt).getTime() + CACHE_AGE_IN_SECONDS * 1000;
-      if (freshUntil > Date.now()) return data;
+      if (freshUntil > Date.now()) {
+        return data;
+      }
     }
-    const json = await fetch(url, { headers: { Authorization: `Bearer ${apiKey}` } }).then(res => res.json());
+    const json = await fetch(url, { headers: { Authorization: `Bearer ${apiKey}` } })
+      .then(res => res.json());
     const wrapped = { data: JSON.stringify(json), createdAt: new Date() };
     localStorage.setItem(url, JSON.stringify(wrapped));
     return wrapped;
   };
 
+  // ===== Fiat rates (EUR / ILS) via Frankfurter API =====
   const getFiatRates = async () => {
     const KEY = "fiat:USD->EUR,ILS";
     const now = Date.now();
@@ -28,27 +33,38 @@
         const obj = JSON.parse(cached);
         const age = now - new Date(obj.createdAt).getTime();
         if (age < CACHE_AGE_IN_SECONDS * 1000) return obj.rates;
-      } catch { }
+      } catch { /* ignore */ }
     }
 
     const url = "https://api.frankfurter.app/latest?from=USD&to=EUR,ILS";
     const res = await fetch(url).then(r => r.json());
     const rates = { EUR: +res.rates.EUR, ILS: +res.rates.ILS };
+
     localStorage.setItem(KEY, JSON.stringify({ rates, createdAt: new Date() }));
     return rates;
   };
-
   const convertFromUSD = (usd, ratePerUsd) => (!ratePerUsd || !usd) ? null : (usd * ratePerUsd);
 
+  // ===== Currency formatters =====
+  const fmtUSD = (v) =>
+    isFinite(v) ? new Intl.NumberFormat("en-US", {
+      style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2
+    }).format(v) : "N/A";
+
+  const fmtEUR = (v) =>
+    isFinite(v) ? new Intl.NumberFormat("de-DE", {
+      style: "currency", currency: "EUR", minimumFractionDigits: 2, maximumFractionDigits: 2
+    }).format(v) : "N/A";
+
+  const fmtILS = (v) =>
+    isFinite(v) ? new Intl.NumberFormat("he-IL", {
+      style: "currency", currency: "ILS", minimumFractionDigits: 2, maximumFractionDigits: 2
+    }).format(v) : "N/A";
+
+  // ===== Reports storage =====
   const REPORT_KEY = "reportCoins";
-
-  const getReport = () => {
-    try { return JSON.parse(localStorage.getItem(REPORT_KEY)) || []; }
-    catch { return []; }
-  };
-
+  const getReport = () => { try { return JSON.parse(localStorage.getItem(REPORT_KEY)) || []; } catch { return []; } };
   const setReport = (arr) => localStorage.setItem(REPORT_KEY, JSON.stringify(arr));
-
   const isInReport = (coinId) => getReport().indexOf(coinId) !== -1;
 
   const toggleReport = (coinId) => {
@@ -74,11 +90,15 @@
     if (button) button.innerHTML = "Remove from Report";
   };
 
+  // ===== More Info =====
   const toggleMoreInfo = async (coinId) => {
     const infoBox = document.getElementById(`info-${coinId}`);
     if (!infoBox) return;
 
-    if (infoBox.innerHTML) { infoBox.innerHTML = ""; return; }
+    if (infoBox.innerHTML) {
+      infoBox.innerHTML = "";
+      return;
+    }
 
     infoBox.innerHTML = `
       <div class="d-flex align-items-center">
@@ -101,15 +121,16 @@
         <img src="https://assets.coincap.io/assets/icons/${(coin.symbol || '').toLowerCase()}@2x.png" width="50"
              alt="${coin.symbol}" onerror="this.style.display='none'"/>
         <ul class="list-unstyled mb-0">
-          <li><strong>USD:</strong> $${usd.toFixed(2)}</li>
-          <li><strong>EUR:</strong> ${eurVal != null ? "€" + eurVal.toFixed(2) : "N/A"}</li>
-          <li><strong>ILS:</strong> ${ilsVal != null ? "₪" + ilsVal.toFixed(2) : "N/A"}</li>
+          <li><strong>USD:</strong> ${fmtUSD(usd)}</li>
+          <li><strong>EUR:</strong> ${fmtEUR(eurVal)}</li>
+          <li><strong>ILS:</strong> ${fmtILS(ilsVal)}</li>
           <li><strong>Change 24h:</strong> ${(+coin.changePercent24Hr).toFixed(2)}%</li>
         </ul>
       </div>
     `;
   };
 
+  // ===== Load coins =====
   const loadCoins = async (symbolFilter = "") => {
     const url = "https://rest.coincap.io/v3/assets?limit=100";
     const response = await getData(url, API_KEY);
@@ -120,7 +141,6 @@
       : all;
 
     const coins = filtered.slice(0, 20);
-
     const container = document.getElementById("coins-container");
     container.innerHTML = "";
 
@@ -162,73 +182,9 @@
     }
   };
 
-  let reportChart = null;
-  const MAX_POINTS = 30;
-
-  const CHART_COLORS = ["#007bff", "#dc3545", "#28a745", "#fd7e14", "#6f42c1"];
-
-  const createReportChart = (ctx, rows) => {
-    const labels = [];
-    const datasets = [];
-    for (let i = 0; i < rows.length && i < 5; i++) {
-      const c = rows[i];
-      datasets.push({
-        label: c.symbol,
-        data: [],
-        borderColor: CHART_COLORS[i],
-        backgroundColor: CHART_COLORS[i] + "33",
-        tension: 0.2,
-        pointRadius: 0,
-        borderWidth: 2
-      });
-    }
-    return new Chart(ctx, {
-      type: "line",
-      data: { labels, datasets },
-      options: {
-        animation: false,
-        responsive: true,
-        maintainAspectRatio: false,
-        interaction: { mode: "nearest", intersect: false },
-        scales: {
-          x: { title: { display: true, text: "Time" } },
-          y: { title: { display: true, text: "USD" }, ticks: { callback: v => "$" + v } }
-        },
-        plugins: { legend: { position: "bottom" } }
-      }
-    });
-  };
-
-  const pushPricePoint = (chart, rows) => {
-    const now = new Date();
-    const timeLabel =
-      now.getHours().toString().padStart(2, "0") + ":" +
-      now.getMinutes().toString().padStart(2, "0") + ":" +
-      now.getSeconds().toString().padStart(2, "0");
-
-    chart.data.labels.push(timeLabel);
-    if (chart.data.labels.length > MAX_POINTS) chart.data.labels.shift();
-
-    for (let i = 0; i < chart.data.datasets.length; i++) {
-      const c = rows[i];
-      const price = c ? (+c.priceUsd) : null;
-      if (price != null) {
-        chart.data.datasets[i].data.push(+price.toFixed(6));
-        if (chart.data.datasets[i].data.length > MAX_POINTS) chart.data.datasets[i].data.shift();
-        chart.data.datasets[i].label = c.symbol;
-      } else {
-        chart.data.datasets[i].data.push(null);
-        if (chart.data.datasets[i].data.length > MAX_POINTS) chart.data.datasets[i].data.shift();
-      }
-    }
-    chart.update();
-  };
-
+  // ===== Reports =====
   let reportTimer = null;
-
-  const stopReports = () => {
-    if (reportTimer) { clearInterval(reportTimer); reportTimer = null; }
-  };
+  const stopReports = () => { if (reportTimer) { clearInterval(reportTimer); reportTimer = null; } };
 
   const startReports = () => {
     const root = document.getElementById("main-content");
@@ -237,45 +193,37 @@
     root.innerHTML = `
       <h2 class="mb-3">Reports</h2>
       <div class="row g-3">
-        <div class="col-12 col-lg-5">
+        <div class="col-lg-6">
           <div id="report-wrap" class="table-responsive">
             <table class="table table-striped align-middle">
-              <thead>
-                <tr>
-                  <th>Symbol</th>
-                  <th>Name</th>
-                  <th>USD</th>
-                  <th>EUR</th>
-                  <th>ILS</th>
-                  <th>Action</th>
-                </tr>
-              </thead>
+              <thead><tr><th>Symbol</th><th>Name</th><th>USD</th><th>EUR</th><th>ILS</th><th>Action</th></tr></thead>
               <tbody id="report-tbody"></tbody>
             </table>
           </div>
-          <div class="text-muted">Auto-refresh every 2s.</div>
         </div>
-        <div class="col-12 col-lg-7" style="height:360px;">
-          <canvas id="report-chart"></canvas>
+        <div class="col-lg-6">
+          <canvas id="report-chart" height="400"></canvas>
         </div>
       </div>
+   
     `;
+
+    const ctx = document.getElementById("report-chart").getContext("2d");
+    if (window.reportChart) { window.reportChart.destroy(); window.reportChart = null; }
 
     const renderOnce = async () => {
       const tbody = document.getElementById("report-tbody");
-      const canvas = document.getElementById("report-chart");
-      if (!tbody || !canvas) return;
+      if (!tbody) return;
 
       const chosen = getReport();
       if (chosen.length === 0) {
         tbody.innerHTML = `<tr><td colspan="6"><div class="alert alert-info mb-0">No coins selected. Go to Home and add up to 5.</div></td></tr>`;
-        if (reportChart) { reportChart.destroy(); reportChart = null; }
+        if (window.reportChart) { window.reportChart.destroy(); window.reportChart = null; }
         return;
       }
 
-      // fetch up to 5 selected coins
       const rows = [];
-      for (let i = 0; i < chosen.length && i < 5; i++) {
+      for (let i = 0; i < chosen.length; i++) {
         const id = chosen[i];
         const url = `https://rest.coincap.io/v3/assets/${id}`;
         const resource = await getData(url, API_KEY);
@@ -284,9 +232,9 @@
       }
 
       const rates = await getFiatRates();
+
       tbody.innerHTML = "";
-      for (let i = 0; i < rows.length; i++) {
-        const c = rows[i];
+      rows.forEach((c) => {
         const usd = +c.priceUsd;
         const eurVal = convertFromUSD(usd, rates.EUR);
         const ilsVal = convertFromUSD(usd, rates.ILS);
@@ -295,24 +243,50 @@
         tr.innerHTML = `
           <td>${c.symbol}</td>
           <td>${c.name}</td>
-          <td>$${usd.toFixed(4)}</td>
-          <td>${eurVal != null ? "€" + eurVal.toFixed(4) : "N/A"}</td>
-          <td>${ilsVal != null ? "₪" + ilsVal.toFixed(4) : "N/A"}</td>
+          <td>${fmtUSD(usd)}</td>
+          <td>${fmtEUR(eurVal)}</td>
+          <td>${fmtILS(ilsVal)}</td>
           <td><button class="btn btn-sm btn-outline-danger" id="btn-rem-${c.id}">Remove</button></td>
         `;
         tbody.appendChild(tr);
 
         const remBtn = document.getElementById(`btn-rem-${c.id}`);
-        if (remBtn) {
-          remBtn.onclick = () => { toggleReport(c.id); renderOnce(); };
-        }
+        if (remBtn) remBtn.onclick = () => { toggleReport(c.id); renderOnce(); };
+      });
+
+      // Chart.js update
+      if (!window.reportChart) {
+        window.reportChart = new Chart(ctx, {
+          type: "line",
+          data: {
+            labels: [], datasets: rows.map((c, i) => ({
+              label: c.symbol,
+              data: [],
+              borderColor: ["#007bff", "#dc3545", "#28a745", "#fd7e14", "#6f42c1"][i],
+              backgroundColor: ["#007bff33", "#dc354533", "#28a74533", "#fd7e1433", "#6f42c133"][i],
+              tension: 0.2, pointRadius: 0, borderWidth: 2
+            }))
+          },
+          options: {
+            animation: false, responsive: true, maintainAspectRatio: false,
+            interaction: { mode: "nearest", intersect: false },
+            scales: { x: { title: { display: true, text: "Time" } }, y: { title: { display: true, text: "USD" } } }
+          }
+        });
       }
 
-      if (!reportChart) {
-        const ctx = canvas.getContext("2d");
-        reportChart = createReportChart(ctx, rows);
-      }
-      pushPricePoint(reportChart, rows);
+      const now = new Date();
+      const label = now.toLocaleTimeString();
+      window.reportChart.data.labels.push(label);
+      if (window.reportChart.data.labels.length > 30) window.reportChart.data.labels.shift();
+
+      rows.forEach((c, i) => {
+        const usd = +c.priceUsd;
+        window.reportChart.data.datasets[i].data.push(usd);
+        if (window.reportChart.data.datasets[i].data.length > 30) window.reportChart.data.datasets[i].data.shift();
+        window.reportChart.data.datasets[i].label = c.symbol;
+      });
+      window.reportChart.update();
     };
 
     stopReports();
@@ -320,6 +294,7 @@
     reportTimer = setInterval(renderOnce, 2000);
   };
 
+  // ===== Pages =====
   const pages = {
     home: () => {
       stopReports();
@@ -361,15 +336,18 @@
       stopReports();
       document.getElementById("main-content").innerHTML = `
         <h2>About Me</h2>
-        <p>My name is Yossi Gold.<br/>
-        Yes... Gold – but unfortunately not because I have a lot of it 🪙😅</p>
-        <img src="your-photo.jpg" alt="Me" class="img-thumbnail mt-3" width="200"/>
+        <p>My name is Yossi Gold.</br>
+        Yes... Gold – but unfortunately not because I have a lot of it 🪙😅</p></br>
+        <h3>Fun fact</h3>
+        <p>💡 Why did Yossi call his project Crypto Gold?
+              Because every time the market drops he just keeps shouting:
+              “GOLDDDD! Please come back up!” </p>
       `;
     }
   };
 
+  // ===== Nav handling =====
   const loadPage = (page) => pages[page]?.();
-
   const nav = document.getElementById("nav");
   if (nav) {
     nav.addEventListener("click", (e) => {
@@ -382,9 +360,5 @@
     });
   }
 
-  if (document.getElementById("main-content")) {
-    loadPage("home");
-  } else {
-    window.addEventListener("DOMContentLoaded", () => loadPage("home"));
-  }
+  loadPage("home");
 })();
