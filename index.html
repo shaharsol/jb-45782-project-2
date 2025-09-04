@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crypto Tracker</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <script src="app.js" defer></script>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+</head>
+
+<body>
+    <div class="container-fluid mt-3">
+        <h1 class="text-center mb-4"><i class="fas fa-coins text-warning"></i> Crypto Tracker</h1>
+
+        <ul class="nav nav-pills nav-justified mb-4">
+            <li class="nav-item"><button class="nav-link active" onclick="CryptoTracker.showTab('currencies')"><i
+                        class="fas fa-list"></i> Currencies</button></li>
+            <li class="nav-item"><button class="nav-link" onclick="CryptoTracker.showTab('charts')"><i
+                        class="fas fa-chart-line"></i> Charts</button></li>
+            <li class="nav-item"><button class="nav-link" onclick="CryptoTracker.showTab('info')"><i
+                        class="fas fa-info-circle"></i> Project info</button></li>
+        </ul>
+
+
+        <div id="currencies" class="tab-content">
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    <input type="text" class="form-control" id="searchInput" placeholder="Search cryptocurrencies...">
+                </div>
+                <div class="col-md-6">
+                    <button class="btn btn-primary" onclick="CryptoTracker.refreshData()"><i class="fas fa-refresh"></i>
+                        Refresh</button>
+                    <span class="ms-3">Selected: <span id="selectedCount">0</span>/5</span>
+                </div>
+            </div>
+            <div id="currenciesList" class="row"></div>
+        </div>
+
+        <div id="charts" class="tab-content" style="display:none">
+            <div class="currency-selector">
+                <div class="row align-items-center">
+                    <div class="col-md-8">
+                        <h5 class="mb-2"><i class="fas fa-exchange-alt me-2"></i>Display Currency</h5>
+                        <p class="mb-3">Choose your preferred currency for price display</p>
+                        <div class="btn-group" role="group">
+                            <button type="button" class="btn currency-btn active" data-currency="USD"
+                                onclick="CryptoTracker.changeCurrency('USD')">
+                                <i class="fas fa-dollar-sign me-1"></i> USD
+                            </button>
+                            <button type="button" class="btn currency-btn" data-currency="EUR"
+                                onclick="CryptoTracker.changeCurrency('EUR')">
+                                <i class="fas fa-euro-sign me-1"></i> EUR
+                            </button>
+                            <button type="button" class="btn currency-btn" data-currency="ILS"
+                                onclick="CryptoTracker.changeCurrency('ILS')">
+                                <i class="fas fa-shekel-sign me-1"></i> NIS
+                            </button>
+                        </div>
+                    </div>
+                    <div class="col-md-4 text-md-end">
+                        <div id="conversionInfo" class="conversion-rate">
+                            <div><strong>Current Rate:</strong></div>
+                            <div id="conversionRate">1 USD = 1 USD</div>
+                            <small id="rateTimestamp"></small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <h4>Live Price Charts</h4>
+            <p id="noChartsMessage">Select up to 5 currencies to see charts here.</p>
+            <div id="chartsContainer"></div>
+        </div>
+    </div>
+
+    <div id="modal" class="modal-overlay">
+        <div class="modal-content-custom">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 id="modalTitle">Currency Details</h5>
+                <button type="button" class="btn-close" onclick="CryptoTracker.closeModal()"></button>
+            </div>
+            <div id="modalBody"></div>
+        </div>
+    </div>
+
+    <div id="info" class="tab-content" style="display:none">
+        <div class="project-info-header">
+            <h2>Project Developer</h2>
+            <h3 class="mb-2">Jonathan Seltzer</h3>
+            <p class="lead">Cryptocurrency Value Tracking Application</p>
+        </div>
+
+        <div class="row mb-12">
+            <div class="col-md-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5><i class="fas fa-info-circle me-2"></i>About This Project</h5>
+                    </div>
+                    <div class="card-body">
+                        <p>This project is made to help you compare between different cryptocurrencies prices. You can search and filter through currencies to find your perfect match.</p>
+                        <p>Live charts are updating every 30 seconds to be as accurate as possible to real life trading systems. You can choose to view prices in USD, ILS or EUR in real time exchange rates.</p>
+                        <p>If any bugs found, please contact us via GITHUB or Email @ johhygotpp@gmail.com</p>
+                        
+                    </div>
+                    <img class="myImg" src="Jonathan.jpeg">
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+</body>
+
+</html>
