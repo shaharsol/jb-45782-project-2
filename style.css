@@ -1,19 +1,63 @@
-.home:hover{
-    
-    background-color: #0080ff;
-    text-align: center;
+body {
+    background-color: #83bcf4;
 }
-.home:current{
-    background-color: #d4ff00;
-    text-align: center;
+
+/* Parallax Header Style */
+.parallax-header {
+    background-image: url('back.jpeg');
+    min-height: 250px;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: cover;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
 }
-.navbar-nav {
-  gap: 1rem; 
+.navbar-nav .nav-link {
+    color: white; /* Default color for all links */
 }
-.navbar-nav>button{
-    border: none;
+
+.navbar-nav .nav-link.active {
+    color: #17a2b8; /* A new color for the active link */
 }
-.navbar-nav>button:hover{
-    border: none;
-    background-color: wheat
+
+.navbar-nav .nav-link:hover {
+    color: #cccccc; /* A different color on hover */
+}
+
+.card {
+    transition: transform 0.2s;
+}
+
+.card:hover {
+    transform: scale(1.03);
+}
+
+.coin-card .card-body {
+    padding: 1rem;
+}
+
+.more-info-area {
+    margin-top: 1rem;
+    padding: 0.8rem;
+    background-color: #e9ecef;
+    border-radius: 5px;
+}
+
+.coin-image {
+    max-width: 50px;
+    margin-bottom: 10px;
+}
+
+/* Custom styles for toggle switch */
+.form-switch .form-check-input {
+    width: 3em;
+    height: 1.5em;
+    cursor: pointer;
+}
+@media (min-width: 768px) {
+    .parallax-header {
+        background-attachment: fixed;
+    }
 }
