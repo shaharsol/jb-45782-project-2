@@ -1,8 +1,4 @@
-/* =========================================================
-   CRYPTO ELEGANT — Dark Blue Theme (Upgraded Design)
-   ========================================================= */
 
-/* -------- Tokens -------- */
 :root{
   --bg:          #0a0d14;              /* רקע ראשי */
   --surface:     rgba(20, 24, 35, .88);
@@ -15,9 +11,9 @@
   --text-2:      #b5bfd4;
   --muted:       #97a3c0;
 
-  --primary:     #2563eb;              /* כחול */
-  --primary-2:   #3b82f6;              /* כחול בהיר */
-  --accent:      #9333ea;              /* סגול אלגנטי */
+  --primary:     #2563eb;             
+  --primary-2:   #3b82f6;           
+  --accent:      #9333ea;             
 
   --ok:          #22c55e;
   --err:         #ef4444;
@@ -103,7 +99,7 @@ body{
 }
 .more-info li{ line-height: 1.4;   color: #e2e8f0}
 .more-info li strong {
-  color: #38bdf8; /* כחול־טורקיז בהיר לערכים */
+  color: #38bdf8; 
   font-weight: 700;
 }
 

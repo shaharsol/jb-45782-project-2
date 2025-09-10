@@ -3,8 +3,6 @@
 (async () => {
   const API_KEY = "eabf56d5d6b917ffb811d00c7b1817636da48253930f792b59be87b6ed2b1786";
   const CACHE_AGE_IN_SECONDS = 30;
-
-  // ===== General data fetcher with caching =====
   const getData = async (url, apiKey) => {
     let data = localStorage.getItem(url);
     if (data) {
@@ -22,7 +20,6 @@
     return wrapped;
   };
 
-  // ===== Fiat rates (EUR / ILS) via Frankfurter API =====
   const getFiatRates = async () => {
     const KEY = "fiat:USD->EUR,ILS";
     const now = Date.now();
@@ -33,7 +30,7 @@
         const obj = JSON.parse(cached);
         const age = now - new Date(obj.createdAt).getTime();
         if (age < CACHE_AGE_IN_SECONDS * 1000) return obj.rates;
-      } catch { /* ignore */ }
+      } catch { }
     }
 
     const url = "https://api.frankfurter.app/latest?from=USD&to=EUR,ILS";
@@ -45,7 +42,6 @@
   };
   const convertFromUSD = (usd, ratePerUsd) => (!ratePerUsd || !usd) ? null : (usd * ratePerUsd);
 
-  // ===== Currency formatters =====
   const fmtUSD = (v) =>
     isFinite(v) ? new Intl.NumberFormat("en-US", {
       style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2
@@ -61,7 +57,7 @@
       style: "currency", currency: "ILS", minimumFractionDigits: 2, maximumFractionDigits: 2
     }).format(v) : "N/A";
 
-  // ===== Reports storage =====
+
   const REPORT_KEY = "reportCoins";
   const getReport = () => { try { return JSON.parse(localStorage.getItem(REPORT_KEY)) || []; } catch { return []; } };
   const setReport = (arr) => localStorage.setItem(REPORT_KEY, JSON.stringify(arr));
@@ -90,7 +86,6 @@
     if (button) button.innerHTML = "Remove from Report";
   };
 
-  // ===== More Info =====
   const toggleMoreInfo = async (coinId) => {
     const infoBox = document.getElementById(`info-${coinId}`);
     if (!infoBox) return;
@@ -130,7 +125,6 @@
     `;
   };
 
-  // ===== Load coins =====
   const loadCoins = async (symbolFilter = "") => {
     const url = "https://rest.coincap.io/v3/assets?limit=100";
     const response = await getData(url, API_KEY);
@@ -182,7 +176,6 @@
     }
   };
 
-  // ===== Reports =====
   let reportTimer = null;
   const stopReports = () => { if (reportTimer) { clearInterval(reportTimer); reportTimer = null; } };
 
@@ -254,7 +247,6 @@
         if (remBtn) remBtn.onclick = () => { toggleReport(c.id); renderOnce(); };
       });
 
-      // Chart.js update
       if (!window.reportChart) {
         window.reportChart = new Chart(ctx, {
           type: "line",
@@ -294,7 +286,6 @@
     reportTimer = setInterval(renderOnce, 2000);
   };
 
-  // ===== Pages =====
   const pages = {
     home: () => {
       stopReports();
@@ -346,7 +337,6 @@
     }
   };
 
-  // ===== Nav handling =====
   const loadPage = (page) => pages[page]?.();
   const nav = document.getElementById("nav");
   if (nav) {
