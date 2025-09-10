@@ -1,0 +1,66 @@
+
+:root {
+  --hero-img: url('/images/bgb.jpg');
+}
+
+body {
+  font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, 'Noto Sans', 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol';
+}
+
+
+.hero-parallax {
+  height: 42vh;
+  background-image: var(--hero-img);
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed; 
+  position: relative;
+}
+
+.hero-parallax::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, rgba(0,0,0,0.25), rgba(0,0,0,0.45));
+}
+
+
+.hero-parallax > .container {
+  position: relative;
+  z-index: 1;
+}
+
+
+.coin-card .symbol {
+  letter-spacing: 1px;
+  font-weight: 700;
+}
+
+.coin-card .toggle-btn.active {
+  background-color: #0d6efd;
+  color: #fff;
+  border-color: #0d6efd;
+}
+
+.coin-card .toggle-btn {
+  min-width: 92px;
+}
+
+
+.moreinfo-body img {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+}
+
+.price-badge {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+}
+
+
+@media (max-width: 576px) {
+  .hero-parallax {
+    height: 36vh;
+    background-attachment: scroll; 
+  }
+}
