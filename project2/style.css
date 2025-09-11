@@ -1,0 +1,558 @@
+h1 {
+    text-align: center;
+}
+
+h5 {
+padding:17.5px;
+padding: top 0px; ;
+}
+
+div > button {
+    position: absolute;
+}
+
+div > h5 {
+position: relative;
+margin-right: 5rem;
+margin-bottom:5rem;
+}
+
+div {
+text-align: center;
+margin: 10px;
+}
+
+.navbar {
+    display: flex;
+    display: grid;
+    align-content: space-between;
+    justify-content: space-around;
+    justify-items: stretch;
+    align-items: baseline;
+    border-bottom: 1px black solid;
+    border-radius: 20px ;
+
+}
+
+input {
+    border-radius: 5px;
+}
+
+button {
+    border-radius: 5px;
+}
+
+a{ 
+    text-decoration-line: none;
+}
+
+#coins{
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    grid-template-rows: auto;
+    justify-items: center;
+}
+
+/* Defensive override so global button rules won't break the layout */
+.value * { box-sizing: border-box; }
+.value button { position: relative !important; width: auto !important; }
+
+/* card grid: left flexible + right fixed */
+.value {
+  display: grid;
+  grid-template-columns: 1fr 144px;
+  gap: 12px;
+  width: 100%;
+  max-width: 450px;
+  height: 220px;
+  padding: 14px;
+  border-radius: 12px;
+  background: linear-gradient(180deg,#fff #f3f7fb);
+  border: 1px solid rgba(0,0,0,0.06);
+  overflow: hidden;
+  align-items: start;
+  font-family: system-ui, Arial, sans-serif;
+}
+
+
+/* row for pin + button */
+.button-row {
+  display: flex;
+  align-items: center;
+  height: 44px; /* stable slot for the button */
+}
+
+/* More info button: left half visually */
+.more-info {
+  width: 50%;           /* exactly the left half of the card */
+  min-width: 110px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1px solid #cfcfcf;
+  background: linear-gradient(#f0f0f0,#dedede);
+  cursor: pointer;
+  font-weight: 700;
+  box-sizing: border-box;
+}
+
+/* coin id (p) directly under the button with ~10px spacing */
+.coin-id {
+  margin: 10px 0 0 0;
+  color: #444;
+  font-size: 0.95rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* reserved right area: ensure there is a 100x100 logo slot but image is 40x40 */
+.reserved {
+  grid-column: 2 / 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 12px;
+  gap: 8px;
+  background: linear-gradient(#eef6fb,#e6f0f7);
+  border-radius: 10px;
+  box-sizing: border-box;
+}
+
+/* reserved logo box size */
+.reserved .logo {
+  width: 100px;
+  height: 100px;
+  border-radius: 8px;
+  background: rgba(255,255,255,0.9);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+/* force the image itself to 40x40 so it never grows the box */
+.reserved .logo img {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  display: block;
+}
+
+
+/* rates area (hidden by default) - will slide up inside the reserved box */
+.reserved .rates {
+  width: 100%;
+  transform: translateY(12px);
+  opacity: 0;
+  transition: transform 260ms ease, opacity 200ms ease;
+  text-align: center;
+  pointer-events: none; /* not interactive when hidden */
+  font-weight: 600;
+}
+
+/* visible state: slides into view */
+.reserved .rates.show {
+  transform: translateY(0);
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* small style for the currency lines */
+.reserved .rates .line {
+  padding: 6px 8px;
+  background: #fff;
+  border-radius: 8px;
+  margin-bottom: 6px;
+  box-shadow: 0 2px 6px rgba(10,10,30,0.04);
+  font-size: 0.95rem;
+}
+
+/* small responsive adjustment */
+@media (max-width: 520px) {
+  .value { grid-template-columns: 1fr 120px; max-width: 100%; height: auto; }
+  .reserved { padding: 8px; }
+  .reserved .logo { width: 80px; height: 80px; }
+}
+
+/* ---------- Bigger .value cards with internal padding ---------- */
+.value {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 1fr 144px; /* left flexible + right fixed */
+  grid-template-rows: auto 56px 1fr; /* title / button / body */
+  gap: 12px;
+
+  /* NEW: larger height (double-ish) and more padding for breathing room */
+  height: 413.3px;        /* requested size */
+  padding: 20px;         /* internal margin between border and contents */
+  width: 100%;
+  max-width: 450px;      /* keep card width sane; change if you want wider cards */
+
+  background: linear-gradient(180deg,#fff #f4f7fb);
+  border: 1px solid rgba(0,0,0,0.06);
+  border-radius: 14px;
+  box-shadow: 0 8px 18px rgba(18,35,60,0.06);
+  overflow: hidden;
+  position: relative;
+}
+
+/* left column (unchanged structure but min-width ensures ellipsis works) */
+.left {
+  grid-column: 1 / 2;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0; /* necessary for ellipsis / overflow inside flex */
+}
+
+/* header: two-line clamp remains, with reserved height for 2 lines */
+.left h5 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.15;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-height: calc(1.15rem * 2);
+  max-height: calc(1.15rem * 2);
+  word-break: break-word;
+}
+
+/* button row & "More info" button styling */
+.button-row {
+  display: flex;
+  align-items: center;
+  height: 56px; /* keep a stable slot for the button */
+}
+
+.more-info {
+  width: 50%;
+  min-width: 110px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1px solid #cfcfcf;
+  background: linear-gradient(#f0f0f0,#dedede);
+  cursor: pointer;
+  font-weight: 700;
+  box-sizing: border-box;
+  z-index: 6;
+}
+
+/* coin id paragraph sits directly beneath the button with ~10px margin */
+.coin-id {
+  margin: 10px 0 0 0;
+  color: #444;
+  font-size: 0.95rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* left body area remains a container for expandable content (absolute inside) */
+.left .body {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  display: block;
+}
+
+/* extra-info / rates (left-body approach) - absolute so it never pushes coin-id */
+.extra-info,
+.reserved .rates {
+  /* both use similar animation patterns; keep overflow scrollable */
+  max-height: 0;
+  overflow: auto;
+  transition: max-height 260ms ease, opacity 180ms ease, transform 200ms ease;
+  opacity: 0;
+}
+
+/* open states — allow much more room inside larger card */
+.extra-info.open {
+  /* Set to the available left-body height minus the pinned coin-id area.
+     Using a percentage tied to the body area is tricky; a safe fixed max for big card: */
+  max-height: 300px;
+  opacity: 1;
+}
+
+/* ---------- Right reserved area (logo + rates) ---------- */
+.reserved {
+  grid-column: 2 / 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 12px;
+  gap: 10px;
+  background: linear-gradient(#eef6fb,#e6f0f7);
+  border-radius: 10px;
+  box-sizing: border-box;
+  height: 100%;
+  justify-content: flex-start;
+}
+
+/* logo box reserves ~100x100 but image inside will be small (40x40) */
+.reserved .logo {
+  width: 100px;
+  height: 100px;
+  border-radius: 8px;
+  background: rgba(255,255,255,0.9);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+/* enforce small logo image size so it won't push rates down */
+.reserved .logo img {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  display: block;
+}
+
+/* rates area sits beneath the logo and slides into view; enough space available with taller card */
+.reserved .rates {
+  width: 100%;
+  transform: translateY(12px);
+  opacity: 0;
+  transition: transform 260ms ease, opacity 200ms ease, max-height 260ms ease;
+  pointer-events: none;
+  font-weight: 600;
+  box-sizing: border-box;
+  overflow: auto;
+  max-height: 0;
+}
+
+/* visible state: show and allow up to big height */
+.reserved .rates.show {
+  transform: translateY(0);
+  opacity: 1;
+  pointer-events: auto;
+  max-height: calc(100% - 120px); /* leave room for logo and padding; adjust if needed */
+  padding-top: 6px;
+}
+
+/* currency line style */
+.reserved .rates .line {
+  padding: 6px 8px;
+  background: #fff;
+  border-radius: 8px;
+  margin-bottom: 8px;
+  box-shadow: 0 2px 6px rgba(10,10,30,0.04);
+  font-size: 0.95rem;
+}
+
+/* ------------------ Left-column centering ------------------ */
+.left {
+  /* centers all children horizontally & center text */
+  align-items: center;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0; /* keep ellipsis working */
+}
+
+/* center contents of the button row (pin + button) */
+.button-row {
+  display: flex;
+  justify-content: center;   /* center horizontally */
+  align-items: center;
+  gap: 8px;
+  height: 56px;
+}
+
+/* ensure h5 and p are centered */
+.left h5, .coin-id {
+  text-align: center;
+}
+
+/* coin-id spacing under the button */
+.coin-id {
+  margin-top: 10px;
+}
+
+/* ------------------ Hide ugly scrollbars but keep scrollability ------------------ */
+/* Apply to both left extra-info (if present) and right rates area */
+.extra-info,
+.reserved .rates {
+  overflow: auto;                /* allow internal scroll if needed */
+  -ms-overflow-style: none;      /* IE/Edge */
+  scrollbar-width: none;         /* Firefox */
+}
+.extra-info::-webkit-scrollbar,
+.reserved .rates::-webkit-scrollbar {
+  width: 0; height: 0;           /* hide webkit scrollbars */
+  display: none;
+}
+
+/* ------------------ Rates lines: prevent overflow & make label/amount layout ------------------ */
+/* Each currency row will have two spans: .label and .amount (JS will add these) */
+.reserved .rates {
+  width: 100%;
+  box-sizing: border-box;
+  padding-top: 6px;
+  overflow: hidden; /* hide any overflow visually when closed; scroll is hidden by scrollbar css */
+}
+
+/* per-line layout: label left, amount right */
+.reserved .rates .line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  background: #fff;
+  border-radius: 8px;
+  padding: 6px 8px;
+  box-shadow: 0 2px 6px rgba(10,10,30,0.04);
+  box-sizing: border-box;
+  overflow: hidden;                /* contain long content */
+}
+
+/* label (currency) truncates if extreme */
+.reserved .rates .line .label {
+  flex: 0 0 auto;
+  color: #333;
+  font-weight: 700;
+  white-space: nowrap;
+  margin-right: 6px;
+}
+
+/* amount: prevent overflow, allow truncation with ellipsis if needed */
+.reserved .rates .line .amount {
+  flex: 1 1 auto;
+  text-align: right;
+  white-space: nowrap;            /* keep amount single-line */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;                   /* important for flex children */
+}
+
+/* When the rates container is toggled visible, it uses .show (existing) */
+.reserved .rates.show {
+  /* keep max-height handled as before — CSS you already have controls animation */
+  overflow: auto;
+}
+
+/* ------------------ Navbar styling (simple, similar look to coins) ------------------ */
+#navbar {
+  margin: 12px 0;
+}
+
+#navbar .navbar {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: linear-gradient(180deg,#fff #f3f7fb);
+  border: 1px solid rgba(0,0,0,0.06);
+  box-shadow: 0 6px 14px rgba(18,35,60,0.04);
+}
+
+/* inner wrapper (you had an extra <div>) — keep links inline */
+#navbar .navbar > div {
+  display:flex;
+  gap:12px;
+  align-items:center;
+  flex-wrap:wrap;
+}
+
+/* navbar links look simple */
+#navbar a {
+  color: #222;
+  text-decoration: none;
+  font-weight: 600;
+  padding: 6px 8px;
+  border-radius: 8px;
+}
+#navbar a:hover { background: rgba(0,0,0,0.04); }
+
+/* search input in navbar */
+#searchBar {
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid #cfcfcf;
+  min-width: 180px;
+}
+
+/* search button */
+#searchBtn {
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid #cfcfcf;
+  background: linear-gradient(#f0f0f0,#dedede);
+  cursor: pointer;
+  font-weight: 600;
+}
+
+/* suggestions drop-down */
+#suggestions {
+  position: absolute;
+  background: #fff;
+  border: 1px solid rgba(0,0,0,0.08);
+  border-radius: 8px;
+  box-shadow: 0 6px 14px rgba(0,0,0,0.05);
+  margin-top: 6px;
+  z-index: 9999;
+  padding: 6px;
+  max-height: 260px;
+  overflow: auto;
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+#suggestions::-webkit-scrollbar { display:none; }
+
+/* suggestion items */
+#suggestions div {
+  padding: 6px 8px;
+  cursor: pointer;
+}
+#suggestions div:hover { background: rgba(0,0,0,0.03); }
+
+/* ------- Minimal navbar fix: place search button to the right of input ------- */
+
+/* make the navbar inner wrapper behave as a single horizontal row */
+#navbar .navbar > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+
+/* push the search input+button group to the right */
+#searchBar {
+  margin-left: auto;       /* pushes input (and following button) to the right */
+  display: inline-block;
+  width: 200px;            /* adjust if you want wider/narrower input */
+  box-sizing: border-box;
+}
+
+/* make sure the search button sits immediately to the right of the input */
+#searchBtn {
+  margin-left: 6px;
+  display: inline-block;
+  white-space: nowrap;
+}
+
+/* defensive overrides for global rules that may break things */
+#navbar .navbar input,
+#navbar .navbar button {
+  position: relative !important;
+  width: auto !important;
+}
+
+/* ensure suggestions dropdown aligns under the search input */
+#suggestions {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 16px;   /* aligns roughly under the input/button group */
+  left: auto;
+  min-width: 200px;
+  box-sizing: border-box;
+  z-index: 9999;
+}
